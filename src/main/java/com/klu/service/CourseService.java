@@ -1,19 +1,20 @@
 package com.klu.service;
 
-import java.util.List;
 import com.klu.entity.Course;
+import java.util.List;
+import java.util.Optional;
 
 public interface CourseService {
 
+    List<Course> getAllCourses();
+
+    Optional<Course> getCourseById(Long id);
+
     Course addCourse(Course course);
 
-    Course updateCourse(Long id, Course course);
+    Optional<Course> updateCourse(Long id, Course course);
 
-    String deleteCourse(Long id);
-
-    Course getCourseById(Long id);
-
-    List<Course> getAllCourses();
+    boolean deleteCourse(Long id);
 
     List<Course> searchByTitle(String title);
 }

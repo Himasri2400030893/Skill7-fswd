@@ -1,84 +1,72 @@
 package com.klu.controller;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import com.klu.entity.Course;
+import com.klu.service.CourseService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.klu.entity.Course;
-import com.klu.service.CourseService;
+import java.util.*;
 
 @RestController
 @RequestMapping("/courses")
 public class CourseController {
 
-    @Autowired
-    private CourseService service;
+    private final CourseService service;
 
-    // CREATE
-    @PostMapping
-    public ResponseEntity<?> addCourse(@RequestBody Course course) {
-
-    	if (course.getTitle() == null || course.getTitle().isEmpty()) {
-    	    return new ResponseEntity<>("Title cannot be empty", HttpStatus.BAD_REQUEST);
-    	}
-
-
-        Course saved = service.addCourse(course);
-        return new ResponseEntity<>(saved, HttpStatus.CREATED);
+    public CourseController(CourseService service) {
+        this.service = service;
     }
 
-    // READ ALL
     @GetMapping
     public ResponseEntity<List<Course>> getAllCourses() {
-        return new ResponseEntity<>(service.getAllCourses(), HttpStatus.OK);
+        return ResponseEntity.ok(service.getAllCourses());
     }
 
-    // READ BY ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> getCourse(@PathVariable Long id) {
-
-        Course course = service.getCourseById(id);
-
-        if (course == null) {
-            return new ResponseEntity<>("Course Not Found", HttpStatus.NOT_FOUND);
-        }
-
-        return new ResponseEntity<>(course, HttpStatus.OK);
+    public ResponseEntity<?> getCourseById(@PathVariable Long id) {
+        return service.getCourseById(id)
+                .<ResponseEntity<?>>map(course -> ResponseEntity.ok(course))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("message", "Course not found")));
     }
 
-    // UPDATE
+    @PostMapping
+    public ResponseEntity<?> addCourse(@RequestBody Course course) {
+        if (course.getTitle() == null || course.getTitle().isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Invalid input"));
+        }
+
+        Course saved = service.addCourse(course);
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    }
+
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateCourse(@PathVariable Long id,
-                                          @RequestBody Course course) {
-
-        Course updated = service.updateCourse(id, course);
-
-        if (updated == null) {
-            return new ResponseEntity<>("Course Not Found", HttpStatus.NOT_FOUND);
-        }
-
-        return new ResponseEntity<>(updated, HttpStatus.OK);
+    public ResponseEntity<?> updateCourse(@PathVariable Long id, @RequestBody Course course) {
+        return service.updateCourse(id, course)
+                .<ResponseEntity<?>>map(updated -> ResponseEntity.ok(updated))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("message", "Course not found")));
     }
 
-    // DELETE
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteCourse(@PathVariable Long id) {
-
-        String result = service.deleteCourse(id);
-
-        if (result == null) {
-            return new ResponseEntity<>("Course Not Found", HttpStatus.NOT_FOUND);
+        if (service.deleteCourse(id)) {
+            return ResponseEntity.ok(Map.of("message", "Deleted successfully"));
         }
-
-        return new ResponseEntity<>(result, HttpStatus.OK);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", "Course not found"));
     }
 
-    // SEARCH
     @GetMapping("/search/{title}")
-    public ResponseEntity<List<Course>> searchByTitle(@PathVariable String title) {
-        return new ResponseEntity<>(service.searchByTitle(title), HttpStatus.OK);
+    public ResponseEntity<?> searchCourses(@PathVariable String title) {
+        List<Course> list = service.searchByTitle(title);
+
+        if (list.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "No courses found"));
+        }
+        return ResponseEntity.ok(list);
     }
 }

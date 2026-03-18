@@ -1,58 +1,50 @@
 package com.klu.service;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import com.klu.entity.Course;
 import com.klu.repository.CourseRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class CourseServiceImpl implements CourseService {
 
-    @Autowired
-    private CourseRepository repository;
+    private final CourseRepository repository;
 
-    @Override
-    public Course addCourse(Course course) {
-        return repository.save(course);
+    public CourseServiceImpl(CourseRepository repository) {
+        this.repository = repository;
     }
 
-    @Override
-    public Course updateCourse(Long id, Course course) {
-        Course existing = repository.findById(id).orElse(null);
-
-        if (existing != null) {
-            existing.setTitle(course.getTitle());
-            existing.setDuration(course.getDuration());
-            existing.setFee(course.getFee());
-            return repository.save(existing);
-        }
-
-        return null;
-    }
-
-    @Override
-    public String deleteCourse(Long id) {
-        if (repository.existsById(id)) {
-            repository.deleteById(id);
-            return "Course Deleted Successfully";
-        }
-        return null;
-    }
-
-    @Override
-    public Course getCourseById(Long id) {
-        return repository.findById(id).orElse(null);
-    }
-
-    @Override
     public List<Course> getAllCourses() {
         return repository.findAll();
     }
 
-    @Override
+    public Optional<Course> getCourseById(Long id) {
+        return repository.findById(id);
+    }
+
+    public Course addCourse(Course course) {
+        return repository.save(course);
+    }
+
+    public Optional<Course> updateCourse(Long id, Course updatedCourse) {
+        return repository.findById(id).map(course -> {
+            course.setTitle(updatedCourse.getTitle());
+            course.setDuration(updatedCourse.getDuration());
+            course.setFee(updatedCourse.getFee());
+            return repository.save(course);
+        });
+    }
+
+    public boolean deleteCourse(Long id) {
+        if (repository.existsById(id)) {
+            repository.deleteById(id);
+            return true;
+        }
+        return false;
+    }
+
     public List<Course> searchByTitle(String title) {
         return repository.findByTitleContainingIgnoreCase(title);
     }
